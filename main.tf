@@ -217,6 +217,36 @@ module "permissions" {
     ],
     loadbalancer_listener_arn = "arn:aws:elasticloadbalancing:eu-central-1:${data.aws_caller_identity.current.account_id}:listener/net/${each.key}/*",
   } : null
+
+  # Lambdas behind an Application Load Balancer (app-alb-lambda). The ALB is named
+  # after the application, cut to 32 characters; target groups and the access logs
+  # bucket start with the same name
+  alb_app = each.value.app_type == "alb" ? {
+    sqs_arns = [
+      "arn:aws:sqs:*:${data.aws_caller_identity.current.account_id}:${each.key}-*"
+    ],
+    event_arns = [
+      "arn:aws:events:*:${data.aws_caller_identity.current.account_id}:rule/${each.key}-*"
+    ],
+    loadbalancer_arns = [
+      "arn:aws:elasticloadbalancing:${var.aws_region}:${data.aws_caller_identity.current.account_id}:loadbalancer/app/${trimsuffix(substr(each.key, 0, 32), "-")}/*",
+      "arn:aws:elasticloadbalancing:${var.aws_region}:${data.aws_caller_identity.current.account_id}:listener/app/${trimsuffix(substr(each.key, 0, 32), "-")}/*/*",
+      "arn:aws:elasticloadbalancing:${var.aws_region}:${data.aws_caller_identity.current.account_id}:listener-rule/app/${trimsuffix(substr(each.key, 0, 32), "-")}/*/*/*"
+    ],
+    targetgroup_arns = [
+      "arn:aws:elasticloadbalancing:${var.aws_region}:${data.aws_caller_identity.current.account_id}:targetgroup/${trimsuffix(substr(each.key, 0, 32), "-")}*/*"
+    ],
+    access_logs_bucket_arns = [
+      "arn:aws:s3:::${trimsuffix(substr(each.key, 0, 41), "-")}-alb-logs-${data.aws_caller_identity.current.account_id}",
+      "arn:aws:s3:::${trimsuffix(substr(each.key, 0, 41), "-")}-alb-logs-${data.aws_caller_identity.current.account_id}/*"
+    ],
+    firewall_arns = [
+      "arn:aws:wafv2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:regional/ipset/${each.key}-alb-blocked/*",
+      "arn:aws:wafv2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:regional/ipset/${each.key}-alb-whitelist/*",
+      "arn:aws:wafv2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:regional/webacl/${each.key}-alb-web-acl/*",
+      "arn:aws:wafv2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:regional/managedruleset/*/*"
+    ]
+  } : null
 }
 
 # If this is an infrastructure workspace and there's no existing IAM user,

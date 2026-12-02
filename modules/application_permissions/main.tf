@@ -238,7 +238,7 @@ resource "aws_iam_user_policy_attachment" "this" {
 
 module "workspace_user_policy" {
   source  = "guidion-digital/helper-workspace-policy/aws"
-  version = "~> 3.0"
+  version = "~> 3.3"
 
   application_name     = var.application_name
   application_role_arn = one(aws_iam_role.application[*].arn)
@@ -250,6 +250,7 @@ module "workspace_user_policy" {
   lambda_app    = var.lambda_app
   container_app = var.container_app
   ec2_app       = var.ec2_app
+  alb_app       = var.alb_app
 }
 
 resource "aws_iam_role_policy_attachment" "cdn_policies" {
@@ -328,6 +329,22 @@ resource "aws_iam_user_policy_attachment" "ec2_policies" {
 
   user       = var.name
   policy_arn = module.workspace_user_policy.ec2_type_policy_arns[count.index]
+
+  depends_on = [aws_iam_user.this]
+}
+
+resource "aws_iam_role_policy_attachment" "alb_policies" {
+  count = var.use_oidc ? length(module.workspace_user_policy.alb_type_policy_arns) : 0
+
+  role       = one(aws_iam_role.workspace[*].name)
+  policy_arn = module.workspace_user_policy.alb_type_policy_arns[count.index]
+}
+
+resource "aws_iam_user_policy_attachment" "alb_policies" {
+  count = var.use_oidc ? 0 : length(module.workspace_user_policy.alb_type_policy_arns)
+
+  user       = var.name
+  policy_arn = module.workspace_user_policy.alb_type_policy_arns[count.index]
 
   depends_on = [aws_iam_user.this]
 }

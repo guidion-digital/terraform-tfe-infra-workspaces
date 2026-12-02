@@ -98,6 +98,21 @@ variable "ec2_app" {
   default = null
 }
 
+variable "alb_app" {
+  description = "Values used when creating IAM resources for an ALB (app-alb-lambda) application type"
+
+  type = object({
+    sqs_arns                = list(string),
+    event_arns              = list(string),
+    loadbalancer_arns       = list(string),
+    targetgroup_arns        = list(string),
+    access_logs_bucket_arns = list(string),
+    firewall_arns           = list(string)
+  })
+
+  default = null
+}
+
 variable "supporting_services" {
   description = "List of AWS services this application uses"
   default     = []

@@ -42,7 +42,7 @@ variable "workspace_terraform_version" {
 variable "applications" {
   description = <<-EOT
     applications = {
-      app_type                        = "Used to work out permissions for _workspace_ role"
+      app_type                        = "Used to work out permissions for _workspace_ role. One of cdn, api, lambda, container, ec2, alb"
       github                          = "Will write Github Actions environment secret and variable for use with TFC. See type definition for object fields"
       working_directory               = "Directory to change into before executing. Useful for examples inside the module's own repo"
       workspace_settings = Optional object of {
